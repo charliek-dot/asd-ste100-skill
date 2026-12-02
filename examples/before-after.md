@@ -89,6 +89,23 @@ Flavored mode did not force one fixed term per concept. It still cut the marketi
 
 An earlier version of this file added two facts. It said that a normal cache matches requests by exact text. It also said that this cache stores no data outside your stack. The input states neither fact. A rewrite that adds a fact is no longer a rewrite.
 
+### Example E — Status report with AI-writing giveaways (STE-flavored mode)
+
+**Before:**
+> Certainly! Here's the update. The new retry logic isn't just a patch — it's a fundamental shift in how the worker handles failures, playing a pivotal role in overall stability. It is important to note that the error rate dropped from 4% to 1% after the change. Ultimately, this stands as a testament to the team's robust approach. I hope this helps!
+
+**Violations flagged:**
+- Chat residue ("Certainly! Here's the update.", "I hope this helps!").
+- Contrast frame ("isn't just a patch — it's a fundamental shift"). Nobody claimed it was only a patch.
+- Stock phrases ("playing a pivotal role", "It is important to note", "stands as a testament to").
+- Trailing "-ing" clause that adds a vague effect ("playing a pivotal role in overall stability").
+- Summary closer ("Ultimately, …") and a marketing adjective ("robust").
+
+**After:**
+> The new retry logic changes how the worker handles failures. After the change, the error rate dropped from 4% to 1%.
+
+The one measurement in the source survives. Everything else was a claim of weight with no fact behind it. The rewrite does not say *why* the error rate dropped, because the source does not say so either.
+
 ## How to Read These Examples
 
 Part 1 shows the actual rules this skill is built on. Part 2 shows the transfer: the same discipline — one meaning per word, active voice, simple tense, one instruction per sentence, explicit conditions instead of buried subordinate clauses — makes machine-to-machine and cross-language text safer to parse, not just aircraft manuals.

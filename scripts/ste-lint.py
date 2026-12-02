@@ -58,6 +58,31 @@ RULES = [
     ("nominalization", "advisory-free",
      re.compile(r"\b(perform|performs|performed|conduct|conducts|conducted|carry out|carries out|carried out)\s+(?:a|an|the)\s+\w+(?:tion|sion|ment|ance|ence|ysis)\b", re.I),
      "Action frozen into a noun. Use the verb (analyze, not perform an analysis of)."),
+    # AI-writing giveaways: stock phrases that claim weight instead of stating a fact.
+    # Not hedges: "it is important to note" adds no uncertainty, so modality is untouched.
+    ("ai-stock-phrase", "advisory-free",
+     re.compile(r"\b(delv(?:e|es|ed|ing) (?:into|deeper)"
+                r"|(?:stands?|stood|serves?|served) as an? (?:testament|reminder|beacon)"
+                r"|a testament to"
+                r"|play(?:s|ed|ing)? an? (?:vital|pivotal|crucial|key|significant) role"
+                r"|it(?: is|['’]s) (?:important|worth|crucial) (?:to note|noting|to remember|mentioning)"
+                r"|in today['’]s (?:fast-paced|digital|ever-changing|rapidly evolving) \w+"
+                r"|ever-(?:evolving|changing) landscape"
+                r"|(?:rich|vibrant|intricate) tapestry"
+                r"|navigat(?:e|es|ed|ing) the complexities"
+                r"|unlock(?:s|ed|ing)? the (?:full )?potential)\b", re.I),
+     "AI stock phrase. Delete it, or state the specific fact it stands in for."),
+    ("chat-residue", "advisory-free",
+     re.compile(r"(?:\b(?:I hope this helps|great question|as an AI(?: language model)?"
+                r"|as of my (?:last )?(?:knowledge )?(?:update|cutoff)"
+                r"|let me know if you(?:['’]d| would)? (?:like|want|need)"
+                r"|feel free to (?:ask|reach)|happy to help)\b"
+                r"|^\s*(?:Certainly|Absolutely|Of course|Sure)!)", re.I),
+     "Chat residue. Remove conversational filler that the reader of the final text did not ask for."),
+    ("contrast-frame", "advisory",
+     re.compile(r"\b(?:is|are|was|were|it['’]s|that['’]s|this is)(?:n['’]t| not)\s+(?:just|only|merely|simply)\b"
+                r"|\b(?:isn['’]t|aren['’]t|wasn['’]t|weren['’]t)\s+(?:just|only|merely|simply)\b", re.I),
+     "Possible \"not just X, it's Y\" frame. State Y directly unless the contrast with X is the point."),
     ("passive-voice", "advisory",
      re.compile(r"\b(is|are|was|were|been|being)\s+(\w+ed|" + PASSIVE_PARTICIPLES + r")\b(?!\s+(?:to|for|by)\s+\w+ing)", re.I),
      "Possible passive voice. Name the actor and use an active verb, unless the actor is unknown or irrelevant."),
@@ -2291,6 +2316,24 @@ def selftest():
     for expected in ("semicolon", "phrasal-verb", "nominalization",
                      "marketing-adjective", "passive-voice", "present-perfect"):
         assert expected in rules, (expected, bad_findings)
+
+    # AI-writing giveaways.
+    ai_bad = ("Certainly! This release isn't just a patch, it is a rewrite. "
+              "The cache plays a pivotal role and stands as a testament to the design. "
+              "It is important to note that we delve into the logs. I hope this helps!")
+    ai_rules = [f["rule"] for f in lint(ai_bad)[0]]
+    for expected in ("chat-residue", "contrast-frame", "ai-stock-phrase"):
+        assert expected in ai_rules, (expected, ai_rules)
+    assert ai_rules.count("ai-stock-phrase") == 4, ai_rules
+    assert ai_rules.count("chat-residue") == 2, ai_rules
+    contrast = [f for f in lint(ai_bad)[0] if f["rule"] == "contrast-frame"]
+    assert all(f["level"] == "advisory" for f in contrast), contrast
+    # Plain text with near misses stays clean: "not only ... but also", a real role, a sure answer.
+    ai_ok = ("The job reads not only the log but also the trace. "
+             "The cache plays a role in startup. Make sure the job is not running. "
+             "Check the landscape image. It may have failed.")
+    assert not [f for f in lint(ai_ok)[0]
+                if f["rule"] in ("ai-stock-phrase", "chat-residue", "contrast-frame")], lint(ai_ok)[0]
 
     # MkDocs admonition title variants, including multiple classes and no space.
     for title in (
